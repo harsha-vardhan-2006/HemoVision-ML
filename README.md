@@ -64,6 +64,25 @@ Key documents: `FINAL_RESEARCH_REPORT.md` (full report) · `FINAL_RESULTS.csv` �
 `FINAL_TEST_REPORT.md` · `DATASET_BIAS_AND_LIMITATIONS.md` ·
 `V4_MODEL_DECISION.md` · `REPRODUCTION_GUIDE.md` · `paper/MANUSCRIPT.md`.
 
+## Web inference (research demonstration)
+
+A web demonstration of the frozen model lives in `frontend/` + `src/api/` +
+`src/inference/`: upload an eye image, optionally crop the palpebral region,
+and receive the frozen model's research screening result (threshold 0.15)
+with quality status and disclaimers. It runs the exact training-time feature
+pipeline (bit-exact vs the frozen model — golden-reference tested) and never
+stores uploads.
+
+```bash
+py -m uvicorn api.main:app --app-dir src --port 8000   # then open http://127.0.0.1:8000/
+py -m pytest tests/ -q                                  # 21 web/inference tests
+```
+
+Docs: `docs/WEB_INFERENCE.md`, `docs/WEB_INFERENCE_REPRODUCIBILITY.md`,
+`docs/PRIVACY.md`, `docs/WEB_LIMITATIONS.md`,
+`docs/WEB_INFERENCE_FINAL_REPORT.md`. The website is a research screening
+demonstration, not a medical device, and does not diagnose anemia.
+
 ## Reproducibility
 
 ```bash

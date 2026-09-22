@@ -173,7 +173,18 @@ with honest negative results on quality-feature augmentation and site
 transferability. Quality-aware reject options and site-normalized validation on
 external data are the highest-value next steps.
 
-## 9. Data and code availability
+## 9. Web demonstration
+
+A web-based inference demonstration of the frozen model is included
+(FastAPI backend + static frontend, `docs/WEB_INFERENCE.md`). The website
+executes the identical frozen pipeline (user-confirmed conjunctival crop →
+training-order preprocessing/features → frozen HistGB → threshold 0.15) and
+reports the research screening result with quality context and disclaimers.
+The website is **not** a new validation dataset: website-user results were not
+collected and are not included in this paper. Inclusion of prospective
+user-collected cases would require a separately approved study protocol.
+
+## 10. Data and code availability
 
 Pipeline code is in `src/` and `scripts/` (reproduction:
 REPRODUCTION_GUIDE.md). The dataset must be obtained from IEEE DataPort
