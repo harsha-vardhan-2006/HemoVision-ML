@@ -32,8 +32,15 @@ from inference.predictor import decode_image, run_inference  # noqa: E402
 ALLOWED_MIME = {"image/png", "image/jpeg", "image/jpg"}
 ALLOWED_EXT = {".png", ".jpg", ".jpeg"}
 
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    ModelService.get()  # fail fast at startup if the frozen model is invalid
+    yield
+
 app = FastAPI(title="EYES-DEFY Anemia Screening — Research Prototype",
-              version="1.0.0", docs_url="/api/docs")
+              version="1.0.0", docs_url="/api/docs", lifespan=lifespan)
 
 # CORS: permissive for local dev; restrict via ALLOWED_ORIGINS env in production
 import os  # noqa: E402
@@ -60,12 +67,7 @@ async def rate_limit(request: Request, call_next):
                 "status": "error",
                 "error": "Too many requests. Please wait a few minutes."})
         q.append(now)
-    return await call_next(app_request=request) if False else await call_next(request)
-
-
-@app.on_event("startup")
-def startup() -> None:
-    ModelService.get()  # fail fast at startup if the frozen model is invalid
+    return await call_next(request)
 
 
 @app.exception_handler(Exception)

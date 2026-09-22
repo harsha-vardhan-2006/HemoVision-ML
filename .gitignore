@@ -2,6 +2,7 @@
 data/raw/
 data/features/
 data/processed/metadata.csv
+data/processed/splits/
 data/splits/
 "archive (4).zip"
 ESAM-main.zip
@@ -9,6 +10,10 @@ reference/
 **/__pycache__/
 *.pyc
 *.log
+.pytest_cache/
+
+# unrelated skill / utility files
+Universal_Production_Website_Engineering_Skill.md
 
 # final archive is a build artifact of scripts/build_final_archive.py
 FINAL_PROJECT_ARCHIVE.zip
