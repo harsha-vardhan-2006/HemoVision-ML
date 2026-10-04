@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EYES-DEFY — AI Anemia Screening Research Prototype</title>
+<title>HemoVision — AI Anemia Screening Research Prototype</title>
+<script>
+  // Backend API hosted on Render (will be updated after Render deploy)
+  window.__HEMOVISION_API__ = 'https://hemovision-ml-api.onrender.com';
+</script>
 <style>
 :root{--bg:#f6f8fb;--card:#ffffff;--ink:#12263a;--muted:#5b6b7b;--accent:#0e7490;--accent2:#155e75;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--line:#dbe4ee;--radius:14px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -211,7 +215,8 @@ btn.onclick = async () => {
       out.getContext('2d').drawImage(img,0,0,out.width,out.height); }
     const blob = await new Promise(r=>out.toBlob(r,'image/png'));
     const fd = new FormData(); fd.append('file', blob, 'crop.png');
-    const resp = await fetch('/api/v1/predict',{method:'POST',body:fd});
+    const API_BASE = window.__HEMOVISION_API__ || '';
+    const resp = await fetch(API_BASE + '/api/v1/predict',{method:'POST',body:fd});
     const j = await resp.json();
     if(!resp.ok){ showErr(j.detail || j.error || 'The request failed.'); return; }
     render(j);
