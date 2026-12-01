@@ -26,7 +26,7 @@ main{max-width:980px;margin:0 auto;padding:1.6rem 1rem 4rem}
 .drop strong{color:var(--accent2)}
 .hint{font-size:.85rem;color:var(--muted);margin-top:.5rem}
 #previewWrap{display:none;gap:1rem;flex-wrap:wrap;margin-top:1rem}
-#previewCanvas{max-width:100%;border:1px solid var(--line);border-radius:10px;cursor:crosshair;background:#0b1622}
+#previewCanvas{max-width:100%;border:1px solid var(--line);border-radius:10px;cursor:crosshair;background:#0b1622;touch-action:none}
 .roiHint{font-size:.85rem;color:var(--muted)}
 button{font:inherit;border:0;border-radius:10px;padding:.7rem 1.4rem;cursor:pointer;font-weight:600}
 .btn-primary{background:var(--accent);color:#fff;width:100%;font-size:1.05rem}
@@ -35,6 +35,7 @@ button{font:inherit;border:0;border-radius:10px;padding:.7rem 1.4rem;cursor:poin
 .spin{display:inline-block;width:1em;height:1em;border:2px solid #fff;border-bottom-color:transparent;border-radius:50%;animation:r 0.8s linear infinite;vertical-align:-2px;margin-right:.4rem}
 @keyframes r{to{transform:rotate(360deg)}}
 .hidden{display:none}
+.spin.hidden{display:none}
 #result .verdict{font-size:1.35rem;font-weight:800;letter-spacing:.02em;padding:.9rem 1.1rem;border-radius:12px;text-align:center}
 .v-pos{background:#fef2f2;color:var(--bad);border:1px solid #fecaca}
 .v-neg{background:#f0fdf4;color:var(--ok);border:1px solid #bbf7d0}
@@ -83,7 +84,7 @@ th{color:var(--muted);font-weight:600}
         <p class="roiHint">Drag on the image to select the <b>inner eyelid (pink conjunctiva)</b> region. Leave the selection empty to use the whole image.</p>
       </div>
     </div>
-    <button class="btn-primary" id="analyzeBtn" disabled><span id="btnTxt">Analyze image</span></button>
+    <button class="btn-primary" id="analyzeBtn" disabled><span class="spin hidden" id="spin"></span><span id="btnTxt">Analyze image</span></button>
     <p class="hint">Your image is processed in memory and is not stored.</p>
   </div>
 
@@ -94,7 +95,7 @@ th{color:var(--muted);font-weight:600}
     <div class="verdict" id="verdict"></div>
     <div class="scores">
       <div class="score"><div class="num" id="scoreNum">—</div><div class="lbl">Model score</div></div>
-      <div class="score"><div class="num">0.15</div><div class="lbl">Research threshold</div></div>
+      <div class="score"><div class="num" id="thrNum">0.15</div><div class="lbl">Research threshold</div></div>
       <div class="score"><div class="num" id="qcNum">—</div><div class="lbl">Quality score</div></div>
     </div>
     <p class="note" id="probNote"></p>
@@ -155,9 +156,17 @@ const drop = document.getElementById('drop'), fi = document.getElementById('file
       btn = document.getElementById('analyzeBtn'), cv = document.getElementById('previewCanvas'),
       wrap = document.getElementById('previewWrap'), res = document.getElementById('result'),
       errBox = document.getElementById('errorBox');
-let img = null, sel = null, dragging = false, sx=0, sy=0;
+let img = null, sel = null, dragging = false, sx=0, sy=0, busy = false;
+const spin = document.getElementById('spin'), btnTxt = document.getElementById('btnTxt');
 
-drop.onclick = () => fi.click();
+function setBtn(text, working){
+  btnTxt.textContent = text;
+  spin.classList.toggle('hidden', !working);
+  btn.disabled = working || !img;
+  busy = working;
+}
+
+drop.onclick = () => { if(!busy) fi.click(); };
 drop.ondragover = e => {e.preventDefault(); drop.classList.add('drag');};
 drop.ondragleave = () => drop.classList.remove('drag');
 drop.ondrop = e => {e.preventDefault(); drop.classList.remove('drag'); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);};
@@ -175,7 +184,7 @@ function loadFile(f){
     cv.width = im.naturalWidth*s; cv.height = im.naturalHeight*s;
     draw();
     wrap.style.display = 'flex';
-    btn.disabled = false; btn.querySelector('#btnTxt').textContent = 'Analyze image';
+    setBtn('Analyze image', false);
     URL.revokeObjectURL(url);
   };
   im.onerror = () => showErr('The file could not be read as an image.');
@@ -193,35 +202,61 @@ function draw(){
   }
 }
 function pos(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*cv.width/r.width,y:(t.clientY-r.top)*cv.height/r.height};}
-cv.onmousedown = e=>{dragging=true;const p=pos(e);sx=p.x;sy=p.y;};
+cv.onmousedown = e=>{if(e.button!==0)return;dragging=true;const p=pos(e);sx=p.x;sy=p.y;};
 cv.onmousemove = e=>{if(!dragging)return;const p=pos(e);sel={x0:Math.min(sx,p.x),y0:Math.min(sy,p.y),x1:Math.max(sx,p.x),y1:Math.max(sy,p.y)};draw();};
-cv.onmouseup = ()=>dragging=false;
+window.addEventListener('mouseup', ()=>dragging=false);
 cv.ontouchstart = e=>{dragging=true;const p=pos(e);sx=p.x;sy=p.y;};
 cv.ontouchmove = e=>{if(!dragging)return;e.preventDefault();const p=pos(e);sel={x0:Math.min(sx,p.x),y0:Math.min(sy,p.y),x1:Math.max(sx,p.x),y1:Math.max(sy,p.y)};draw();};
-cv.ontouchend = ()=>dragging=false;
+window.addEventListener('touchend', ()=>dragging=false);
+
+// Crop the ROI (or the whole image) at source resolution and encode as PNG.
+// `sel` is in preview-canvas pixels, so scale it back to image pixels.
+const MAX_SIDE = 1600;
+function buildBlob(){
+  const c = document.createElement('canvas');
+  if(sel && (sel.x1-sel.x0) > 8 && (sel.y1-sel.y0) > 8){
+    const k = img.naturalWidth / cv.width;
+    const sx = sel.x0*k, sy = sel.y0*k,
+          sw = (sel.x1-sel.x0)*k, sh = (sel.y1-sel.y0)*k;
+    c.width = Math.max(1, Math.round(sw)); c.height = Math.max(1, Math.round(sh));
+    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  } else {
+    const s = Math.min(1, MAX_SIDE/Math.max(img.naturalWidth, img.naturalHeight));
+    c.width = Math.max(1, Math.round(img.naturalWidth*s));
+    c.height = Math.max(1, Math.round(img.naturalHeight*s));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  }
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
 
 btn.onclick = async () => {
-  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Analyzing…';
+  if(!img || busy) return;
   errBox.classList.add('hidden'); res.classList.add('hidden');
+  setBtn('Analyzing…', true);
+  const ctrl = new AbortController();
+  // free-tier hosts sleep; tell the user instead of spinning forever
+  const slow = setTimeout(()=>{ btnTxt.textContent = 'Waking the analysis service — this can take up to a minute…'; }, 8000);
+  const timeout = setTimeout(()=>ctrl.abort(), 120000);
   try{
-    // produce the (optionally cropped) image client-side as PNG
-    let out;
-    if(sel && (sel.x1-sel.x0)>8 && (sel.y1-sel.y0)>8){
-      const c=document.createElement('canvas');
-      c.width=Math.round(sel.x1-sel.x0); c.height=Math.round(sel.y1-sel.y0);
-      c.getContext('2d').drawImage(img, sel.x0/img.width*c.width, sel.y0/img.height*c.height, c.width, c.height);
-      out=c;
-    } else { out = document.createElement('canvas'); out.width=cv.width; out.height=cv.height;
-      out.getContext('2d').drawImage(img,0,0,out.width,out.height); }
-    const blob = await new Promise(r=>out.toBlob(r,'image/png'));
+    const blob = await buildBlob();
     const fd = new FormData(); fd.append('file', blob, 'crop.png');
     const API_BASE = window.__HEMOVISION_API__ || '';
-    const resp = await fetch(API_BASE + '/api/v1/predict',{method:'POST',body:fd});
-    const j = await resp.json();
-    if(!resp.ok){ showErr(j.detail || j.error || 'The request failed.'); return; }
+    const resp = await fetch(API_BASE + '/api/v1/predict',{method:'POST',body:fd,signal:ctrl.signal});
+    const j = await resp.json().catch(()=>null);
+    if(!resp.ok){
+      showErr((j && (j.detail || j.error)) || 'The request failed ('+resp.status+').');
+      return;
+    }
+    if(!j){ showErr('The analysis service returned an unexpected response.'); return; }
     render(j);
-  }catch(e){ showErr('Could not reach the analysis service. Is the backend running?'); }
-  btn.disabled = false; btn.innerHTML = 'Analyze another image';
+  }catch(e){
+    showErr(e && e.name === 'AbortError'
+      ? 'The analysis service took too long to respond — it may be starting up. Please try again in a minute.'
+      : 'Could not reach the analysis service. Please check your connection and try again.');
+  }finally{
+    clearTimeout(slow); clearTimeout(timeout);
+    setBtn('Analyze another image', false);
+  }
 };
 
 function render(j){
@@ -229,6 +264,7 @@ function render(j){
   const pos = j.prediction==='anemia_screening_positive';
   v.textContent = j.headline; v.className = 'verdict '+(pos?'v-pos':'v-neg');
   document.getElementById('scoreNum').textContent = j.probability.toFixed(2);
+  if(typeof j.threshold === 'number') document.getElementById('thrNum').textContent = j.threshold.toFixed(2);
   document.getElementById('qcNum').textContent = j.quality.score.toFixed(2);
   document.getElementById('probNote').textContent = j.probability_note;
   const ul=document.getElementById('qcList'); ul.innerHTML='';
