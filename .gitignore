@@ -11,6 +11,7 @@ reference/
 *.pyc
 *.log
 .pytest_cache/
+.firebase/
 
 # unrelated skill / utility files
 Universal_Production_Website_Engineering_Skill.md
