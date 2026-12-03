@@ -34,7 +34,7 @@ def test_health_ready(client):
     assert j["status"] == "ready"
     assert j["model_loaded"] is True
     assert j["feature_count"] == 324
-    assert j["threshold"] == 0.15
+    assert j["threshold"] == 0.5
 
 
 def test_meta_reports_research_metrics(client):
@@ -43,7 +43,7 @@ def test_meta_reports_research_metrics(client):
     j = r.json()
     assert j["research_status"] == "web_research_model"
     m = j["research_metrics"]
-    assert abs(m["accuracy"] - 0.8909) < 1e-3
+    assert abs(m["accuracy"] - 0.8545) < 1e-3
     assert abs(m["roc_auc"] - 0.9226) < 1e-6
     assert "not" in m["note"].lower() or "do not" in m["note"].lower()
 
@@ -61,7 +61,7 @@ def test_predict_real_image_invokes_model(client):
     assert j["status"] == "screening_result"
     assert j["prediction"] in ("anemia_screening_positive",
                                "anemia_screening_negative")
-    assert j["threshold"] == 0.15
+    assert j["threshold"] == 0.5
     assert j["model"]["feature_count"] == 324
 
     # identical input must give the identical score (deterministic model path)

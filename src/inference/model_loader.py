@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODEL_PATH = ROOT / "results" / "final_model.joblib"
 WEB_MODEL_PATH = ROOT / "results" / "web_inference" / "web_model.joblib"
 WEB_META_PATH = ROOT / "results" / "web_inference" / "web_model_metadata.json"
+WEB_EXPECTED_THRESHOLD = 0.5
 META_PATH = ROOT / "results" / "web_inference" / "model_metadata.json"
 EXPECTED_THRESHOLD = 0.15
 EXPECTED_FEATURE_COUNT = 324
@@ -92,9 +93,9 @@ def load_web_bundle() -> dict:
         raise RuntimeError(f"web model bundle missing keys: {missing}")
     if bundle["model_name"] != "HistGB":
         raise RuntimeError(f"unexpected web model: {bundle['model_name']}")
-    if abs(float(bundle["threshold"]) - EXPECTED_THRESHOLD) > 1e-9:
+    if abs(float(bundle["threshold"]) - WEB_EXPECTED_THRESHOLD) > 1e-9:
         raise RuntimeError(
-            f"web threshold drift: {bundle['threshold']} != {EXPECTED_THRESHOLD}")
+            f"web threshold drift: {bundle['threshold']} != {WEB_EXPECTED_THRESHOLD}")
     if len(bundle["feature_cols"]) != EXPECTED_FEATURE_COUNT:
         raise RuntimeError(
             f"web feature count drift: {len(bundle['feature_cols'])} != "

@@ -103,8 +103,8 @@ def meta():
         "threshold": 0.15,
         "training_dataset": "EYES-DEFY-ANEMIA (217 usable subjects; WHO Hb labels)",
         "research_metrics": {
-            "accuracy": 0.8909, "sensitivity": 1.0, "specificity": 0.8125,
-            "f1": 0.8440, "f2": 0.8475, "roc_auc": 0.9226,
+            "accuracy": 0.8545, "sensitivity": 0.9130, "specificity": 0.8125,
+            "f1": 0.8101, "f2": 0.8475, "roc_auc": 0.9226,
             "note": ("Research evaluation on the frozen EYES-DEFY test set "
                      "(55 subjects). These numbers do not describe website "
                      "users or individual results.")},

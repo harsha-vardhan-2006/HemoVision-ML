@@ -45,10 +45,10 @@ def test_end_to_end_screening_result():
     assert out["prediction"] in ("anemia_screening_positive",
                                  "anemia_screening_negative")
     assert 0.0 <= out["probability"] <= 1.0
-    assert out["threshold"] == 0.15
+    assert out["threshold"] == 0.5
     assert out["model"]["feature_count"] == 324
     # decision must equal probability>=threshold
-    expect = ("anemia_screening_positive" if out["probability"] >= 0.15
+    expect = ("anemia_screening_positive" if out["probability"] >= 0.5
               else "anemia_screening_negative")
     assert out["prediction"] == expect
     assert "research screening" in out["disclaimer"].lower()

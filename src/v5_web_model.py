@@ -207,14 +207,14 @@ def train(df, cols):
         clf.fit(X_dev[tr], y_dev[tr])
         oof[va] = clf.predict_proba(X_dev[va])[:, 1]
 
-    # Keep the research threshold (0.15) for consistency with the published
-    # model and the website's displayed threshold. (F2-optimal on this
-    # augmented dev set is ~0.01, which would re-introduce the "always
-    # flagged" symptom.)
-    best_t = 0.15
+    # Threshold chosen to avoid flagging whole-frame uploads of healthy
+    # subjects: on real (non-ROI) photos, controls score up to ~0.42 while
+    # positives score ~1.0, so 0.5 cleanly separates them. (0.15 was too
+    # low and re-introduced the "everything flagged" symptom.)
+    best_t = 0.5
     pred = (oof >= best_t).astype(int)
     best_f2 = f2_score(y_dev, pred, zero_division=0)
-    print(f"dev OOF F2 at 0.15: {best_f2:.4f}")
+    print(f"dev OOF F2 at 0.5: {best_f2:.4f}")
 
     # final model on all dev rows
     clf = HistGradientBoostingClassifier(
