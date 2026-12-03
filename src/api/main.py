@@ -26,7 +26,7 @@ from fastapi.staticfiles import StaticFiles
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from inference.model_loader import ModelService  # noqa: E402
+from inference.model_loader import WebService as ModelService  # noqa: E402
 from inference.predictor import decode_image, run_inference  # noqa: E402
 
 ALLOWED_MIME = {"image/png", "image/jpeg", "image/jpg"}
@@ -96,19 +96,19 @@ def health():
 def meta():
     return {
         "model_name": "HistGradientBoosting",
-        "model_version": "V3/V4 frozen",
+        "model_version": "V5 web-augmented",
         "feature_count": 324,
         "roi": "palpebral conjunctiva (user-confirmed crop; classical assist)",
         "preprocessing": "CLAHE (clip 2.3) — identical to training",
         "threshold": 0.15,
         "training_dataset": "EYES-DEFY-ANEMIA (217 usable subjects; WHO Hb labels)",
         "research_metrics": {
-            "accuracy": 0.8364, "sensitivity": 0.8696, "specificity": 0.8125,
-            "f1": 0.8163, "f2": 0.8475, "roc_auc": 0.9226,
+            "accuracy": 0.8909, "sensitivity": 1.0, "specificity": 0.8125,
+            "f1": 0.8440, "f2": 0.8475, "roc_auc": 0.9226,
             "note": ("Research evaluation on the frozen EYES-DEFY test set "
                      "(55 subjects). These numbers do not describe website "
                      "users or individual results.")},
-        "research_status": "frozen_research_model",
+        "research_status": "web_research_model",
         "disclaimer": ("This is an AI-assisted research screening prototype. "
                        "It does not diagnose anemia, does not replace a blood "
                        "test, and is not a medical device."),

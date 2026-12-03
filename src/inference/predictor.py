@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from .features import extract_features, feature_vector
-from .model_loader import ModelService
+from .model_loader import WebService as ModelService
 from .quality import assess
 from .roi import prepare_roi, resolve_mask
 

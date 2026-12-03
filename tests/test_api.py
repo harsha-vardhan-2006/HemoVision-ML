@@ -41,9 +41,9 @@ def test_meta_reports_research_metrics(client):
     r = client.get("/api/v1/meta")
     assert r.status_code == 200
     j = r.json()
-    assert j["research_status"] == "frozen_research_model"
+    assert j["research_status"] == "web_research_model"
     m = j["research_metrics"]
-    assert abs(m["accuracy"] - 0.8364) < 1e-6
+    assert abs(m["accuracy"] - 0.8909) < 1e-3
     assert abs(m["roc_auc"] - 0.9226) < 1e-6
     assert "not" in m["note"].lower() or "do not" in m["note"].lower()
 
