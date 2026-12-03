@@ -26,7 +26,7 @@ import cv2
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier
+from xgboost import XGBClassifier
 from sklearn.metrics import (accuracy_score, f1_score, fbeta_score,
                             roc_auc_score, confusion_matrix)
 
@@ -201,9 +201,10 @@ def train(df, cols):
     sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
     oof = np.zeros(len(y_dev))
     for tr, va in sgkf.split(X_dev, y_dev, g_dev):
-        clf = HistGradientBoostingClassifier(
-            learning_rate=0.1, max_leaf_nodes=15, max_iter=200,
-            random_state=42)
+        clf = XGBClassifier(
+            n_estimators=200, learning_rate=0.1, max_depth=4,
+            reg_lambda=1.0, random_state=42, eval_metric="logloss",
+            verbosity=0)
         clf.fit(X_dev[tr], y_dev[tr])
         oof[va] = clf.predict_proba(X_dev[va])[:, 1]
 
@@ -217,9 +218,10 @@ def train(df, cols):
     print(f"dev OOF F2 at 0.5: {best_f2:.4f}")
 
     # final model on all dev rows
-    clf = HistGradientBoostingClassifier(
-        learning_rate=0.1, max_leaf_nodes=15, max_iter=200,
-        random_state=42)
+    clf = XGBClassifier(
+        n_estimators=200, learning_rate=0.1, max_depth=4,
+        reg_lambda=1.0, random_state=42, eval_metric="logloss",
+        verbosity=0)
     clf.fit(X_dev, y_dev)
 
     # evaluate on test (subject-level: aggregate per patient by mean prob)
@@ -250,15 +252,15 @@ def train(df, cols):
         "pipeline": _wrap(clf, cols),
         "threshold": best_t,
         "feature_cols": cols,
-        "model_name": "HistGB",
-        "params": {"lr": 0.1, "md": None, "mln": 15},
+        "model_name": "XGBoost",
+        "params": {"lr": 0.1, "md": 4, "ne": 200},
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, OUT)
     print(f"saved {OUT}")
 
     meta_out = {
-        "model_name": "HistGradientBoosting",
+        "model_name": "XGBoost",
         "model_version": "V5 web-augmented",
         "model_status": "web_research_model",
         "feature_count": len(cols),

@@ -95,7 +95,7 @@ def health():
 @app.get("/api/v1/meta")
 def meta():
     return {
-        "model_name": "HistGradientBoosting",
+        "model_name": "XGBoost",
         "model_version": "V5 web-augmented",
         "feature_count": 324,
         "roi": "palpebral conjunctiva (user-confirmed crop; classical assist)",

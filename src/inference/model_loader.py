@@ -91,7 +91,7 @@ def load_web_bundle() -> dict:
     missing = required - bundle.keys()
     if missing:
         raise RuntimeError(f"web model bundle missing keys: {missing}")
-    if bundle["model_name"] != "HistGB":
+    if bundle["model_name"] != "XGBoost":
         raise RuntimeError(f"unexpected web model: {bundle['model_name']}")
     if abs(float(bundle["threshold"]) - WEB_EXPECTED_THRESHOLD) > 1e-9:
         raise RuntimeError(

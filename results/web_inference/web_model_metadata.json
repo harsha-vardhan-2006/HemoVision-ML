@@ -1,5 +1,5 @@
 {
-  "model_name": "HistGradientBoosting",
+  "model_name": "XGBoost",
   "model_version": "V5 web-augmented",
   "model_status": "web_research_model",
   "feature_count": 324,
@@ -20,6 +20,6 @@
   "test_accuracy": 0.8545454545454545,
   "test_sensitivity": 0.9130434782608695,
   "test_specificity": 0.8125,
-  "test_roc_auc": 0.9225543478260869,
-  "generated_utc": "2026-12-03T14:35:12.719539+00:00"
+  "test_roc_auc": 0.9293478260869565,
+  "generated_utc": "2026-12-03T14:59:56.700578+00:00"
 }
